@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de Inventario</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@400;500;600;700&display=swap');
+
+/* ===== NUEVO DISEÑO: CREMA CÁLIDO + MARRÓN PROFUNDO ===== */
+:root {
+  --cream: #f5ede0;
+  --cream2: #ede0cc;
+  --paper: #fdf8f2;
+  --brown-dark: #2c1a0e;
+  --brown-mid: #5c3d1e;
+  --brown-light: #8b5e3c;
+  --gold: #c8873a;
+  --gold-light: #e8a85a;
+  --red: #8b2a0a;
+  --green: #2d6a4f;
+  --text: #1a0f07;
+  --text-soft: #6b4226;
+  --border: #d4b896;
+  --shadow: rgba(44,26,14,0.12);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--cream); color: var(--text); min-height: 100vh; }
+
+/* HEADER */
+.header {
+  background: var(--brown-dark);
+  padding: 0 24px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  min-height: 64px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+.header-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px; font-weight: 900; color: var(--gold-light);
+  letter-spacing: 1px;
+}
+.header-sub { font-size: 11px; color: #9a7a5a; margin-top: 1px; }
+.btn-nuevo {
+  background: var(--gold); color: #fff; border: none;
+  padding: 10px 20px; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 13px;
+  cursor: pointer; border-radius: 6px; letter-spacing: 0.5px;
+  transition: background 0.2s, transform 0.1s;
+}
+.btn-nuevo:hover { background: var(--gold-light); transform: translateY(-1px); }
+.btn-nuevo:active { transform: translateY(0); }
+
+/* TABS */
+.tabs { display: flex; background: var(--brown-mid); overflow-x: auto; }
+.tab {
+  background: transparent; color: #c4956a; border: none; border-bottom: 3px solid transparent;
+  padding: 14px 20px; font-family: 'Inter', sans-serif; font-weight: 600; font-size: 12px;
+  cursor: pointer; letter-spacing: 0.5px; white-space: nowrap; flex-shrink: 0;
+  transition: all 0.2s;
+}
+.tab.active { color: var(--gold-light); border-bottom-color: var(--gold-light); background: rgba(255,255,255,0.07); }
+.tab:hover:not(.active) { color: #e8c89a; background: rgba(255,255,255,0.05); }
+.badge { background: var(--red); color: #fff; border-radius: 10px; padding: 1px 6px; font-size: 10px; margin-left: 5px; }
+
+/* CONTENT */
+.content { padding: 20px 24px; max-width: 900px; margin: 0 auto; }
+.section-label {
+  font-size: 10px; color: var(--text-soft); letter-spacing: 3px; text-transform: uppercase;
+  margin-bottom: 16px; padding-bottom: 8px;
+  border-bottom: 2px solid var(--border);
+  font-weight: 600;
+}
+
+/* FILTROS */
+.filtros { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+.input-search {
+  background: var(--paper); border: 2px solid var(--border); color: var(--text);
+  padding: 10px 14px; font-family: 'Inter', sans-serif; font-size: 13px; flex: 1; min-width: 180px;
+  border-radius: 8px; transition: border-color 0.2s;
+}
+.select-filter {
+  background: var(--paper); border: 2px solid var(--border); color: var(--text);
+  padding: 10px 12px; font-family: 'Inter', sans-serif; font-size: 12px; border-radius: 8px;
+  cursor: pointer;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold) !important; box-shadow: 0 0 0 3px rgba(200,135,58,0.15); }
+
+/* ITEM CARD */
+.item-card {
+  background: var(--paper);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 10px;
+  padding: 16px 18px;
+  position: relative;
+  box-shadow: 0 2px 8px var(--shadow);
+  transition: box-shadow 0.2s, border-color 0.2s;
+}
+.item-card:hover { box-shadow: 0 4px 16px var(--shadow); }
+.item-card.editing { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(200,135,58,0.15); }
+.cat-tag {
+  position: absolute; top: 12px; right: 14px;
+  font-size: 9px; padding: 3px 9px; font-weight: 700; letter-spacing: 1px;
+  color: #fff; border-radius: 20px; text-transform: uppercase;
+}
+.item-nombre { font-size: 17px; font-weight: 700; margin-right: 90px; color: var(--brown-dark); font-family: 'Playfair Display', serif; }
+.item-meta { font-size: 12px; color: var(--text-soft); margin-top: 4px; font-weight: 500; }
+.item-notas { font-size: 11px; color: #a07850; margin-top: 4px; font-style: italic; }
+.progress-bar { background: var(--cream2); height: 7px; width: 100%; margin-top: 12px; border-radius: 4px; overflow: hidden; }
+.progress-fill { height: 100%; transition: width 0.5s cubic-bezier(.4,0,.2,1); border-radius: 4px; }
+.btn-edit {
+  background: transparent; border: 1.5px solid var(--border); color: var(--text-soft);
+  padding: 5px 12px; font-family: 'Inter', sans-serif; font-size: 11px; cursor: pointer;
+  border-radius: 6px; font-weight: 600; transition: all 0.2s;
+  opacity: 0; pointer-events: none;
+}
+.btn-edit:hover { border-color: var(--gold); color: var(--gold); background: rgba(200,135,58,0.07); }
+.item-card.show-edit .btn-edit,
+.receta-card.show-edit .btn-edit { opacity: 1; pointer-events: auto; }
+
+/* EDIT FORM */
+.edit-grid { display: grid; gap: 12px; }
+.edit-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.edit-field { display: flex; flex-direction: column; }
+.field-label { font-size: 10px; color: var(--text-soft); margin-bottom: 4px; letter-spacing: 1px; font-weight: 600; text-transform: uppercase; }
+.input-edit {
+  background: var(--cream); border: 1.5px solid var(--border); color: var(--text);
+  padding: 8px 11px; font-family: 'Inter', sans-serif; font-size: 13px; border-radius: 7px;
+}
+.input-edit:focus { border-color: var(--gold); outline: none; box-shadow: 0 0 0 3px rgba(200,135,58,0.12); }
+
+/* BUTTONS */
+.btn-g { background: var(--green); color: #fff; border: none; padding: 8px 16px; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 12px; cursor: pointer; border-radius: 7px; transition: all 0.15s; }
+.btn-r { background: var(--red); color: #fff; border: none; padding: 8px 16px; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 12px; cursor: pointer; border-radius: 7px; transition: all 0.15s; }
+.btn-b { background: var(--brown-light); color: #fff; border: none; padding: 8px 16px; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 12px; cursor: pointer; border-radius: 7px; transition: all 0.15s; }
+.btn-o { background: var(--gold); color: #fff; border: none; padding: 8px 16px; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 12px; cursor: pointer; border-radius: 7px; transition: all 0.15s; }
+.btn-p { background: var(--brown-mid); color: #fff; border: none; padding: 8px 16px; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 12px; cursor: pointer; border-radius: 7px; transition: all 0.15s; }
+.btn-ghost { background: transparent; border: 1.5px solid var(--border); color: var(--text-soft); padding: 8px 16px; font-family: 'Inter', sans-serif; font-size: 12px; cursor: pointer; border-radius: 7px; font-weight: 600; transition: all 0.15s; }
+.btn-g:hover{background:#1e4d38;transform:translateY(-1px)} .btn-r:hover{background:#6b1f07;transform:translateY(-1px)}
+.btn-b:hover{background:#7a4e2d;transform:translateY(-1px)} .btn-o:hover{background:var(--gold-light);transform:translateY(-1px)}
+.btn-p:hover{background:#4a2e14;transform:translateY(-1px)} .btn-ghost:hover{border-color:var(--gold);color:var(--gold)}
+
+.empty { text-align: center; padding: 60px; color: #c4a882; font-size: 14px; }
+
+/* SUBTABS */
+.subtabs { display: flex; margin-bottom: 18px; border-bottom: 2px solid var(--border); gap: 4px; }
+.subtab {
+  background: transparent; color: var(--text-soft); border: none; border-bottom: 3px solid transparent;
+  padding: 9px 16px; font-family: 'Inter', sans-serif; font-size: 12px; cursor: pointer;
+  font-weight: 600; margin-bottom: -2px; border-radius: 6px 6px 0 0; transition: all 0.2s;
+}
+.subtab.active { color: var(--brown-dark); border-bottom-color: var(--gold); background: var(--paper); }
+.subtab:hover:not(.active) { background: var(--cream2); color: var(--brown-dark); }
+.subpanel { display: none; }
+.subpanel.active { display: block; }
+
+/* LISTA COMPRA */
+.grupo { margin-bottom: 24px; }
+.grupo-title {
+  font-size: 11px; color: var(--brown-mid); letter-spacing: 2px; margin-bottom: 8px;
+  padding: 6px 12px; background: var(--cream2); border-radius: 6px;
+  font-weight: 700; text-transform: uppercase;
+}
+.compra-item {
+  display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+  background: var(--paper); margin-bottom: 5px;
+  border: 1.5px solid var(--border); border-radius: 10px;
+  border-left: 5px solid var(--border);
+  box-shadow: 0 1px 4px var(--shadow);
+  transition: all 0.2s;
+}
+.compra-item:hover { box-shadow: 0 3px 10px var(--shadow); }
+.compra-check { width: 18px; height: 18px; accent-color: var(--gold); cursor: pointer; flex-shrink: 0; }
+.compra-nombre { font-weight: 700; flex: 1; font-size: 14px; color: var(--brown-dark); }
+.compra-cat { font-size: 10px; color: var(--text-soft); background: var(--cream2); padding: 2px 7px; border-radius: 10px; font-weight: 600; }
+.compra-falta { color: var(--red); font-weight: 800; font-size: 18px; min-width: 44px; text-align: right; }
+.compra-stock-info { font-size: 10px; color: #a07850; }
+.compra-item.checked { opacity: 0.5; }
+.compra-item.checked .compra-nombre { text-decoration: line-through; }
+.compra-item.checked .compra-falta { color: var(--text-soft); }
+.resumen-bar {
+  margin-top: 14px; padding: 12px 16px; background: var(--brown-dark);
+  border-radius: 10px; font-size: 13px; color: #c4956a;
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+
+/* CAPTURA */
+.dropzone {
+  border: 2px dashed var(--border); padding: 32px; text-align: center; color: var(--text-soft);
+  cursor: pointer; transition: all 0.2s; margin-bottom: 14px; background: var(--paper);
+  border-radius: 12px;
+}
+.dropzone:hover, .dropzone.drag { border-color: var(--gold); color: var(--gold); background: #fef5e8; }
+.img-preview-small { max-width: 100%; max-height: 180px; margin-bottom: 12px; border-radius: 8px; border: 2px solid var(--border); display: none; }
+.ai-loading { color: var(--gold); font-size: 13px; padding: 8px 0; display: none; font-weight: 600; }
+.textarea-captura {
+  width: 100%; background: var(--paper); border: 2px solid var(--border); color: var(--text);
+  padding: 12px 14px; font-family: 'Inter', sans-serif; font-size: 13px; resize: vertical; min-height: 140px;
+  border-radius: 10px; line-height: 1.6;
+}
+.captura-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.preview-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 9px 13px; background: var(--paper); margin-bottom: 4px;
+  border-radius: 8px; border: 1px solid var(--border);
+}
+.preview-nuevo { border-left: 4px solid var(--brown-light); }
+.preview-exist { border-left: 4px solid var(--gold); }
+.preview-lbl { font-size: 10px; color: #a07850; margin-left: 8px; font-weight: 600; }
+
+/* RECETAS */
+.receta-card {
+  background: var(--paper); border: 1.5px solid var(--border); border-radius: 12px;
+  margin-bottom: 12px; padding: 18px; position: relative;
+  box-shadow: 0 2px 8px var(--shadow);
+}
+.receta-card.editing { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(200,135,58,0.15); }
+.receta-title { font-size: 18px; font-weight: 700; color: var(--brown-dark); font-family: 'Playfair Display', serif; }
+.ing-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 13px; padding: 6px 10px; background: var(--cream); border-radius: 6px; }
+.ing-nombre { color: var(--brown-dark); flex: 1; font-weight: 500; }
+.ing-cant { color: var(--gold); font-weight: 700; font-size: 15px; }
+.ing-unit { color: var(--text-soft); font-size: 11px; }
+.receta-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+.receta-porciones {
+  background: var(--cream); border: 2px solid var(--border); color: var(--text);
+  padding: 6px 10px; font-family: 'Inter', sans-serif; font-size: 15px; width: 65px;
+  text-align: center; border-radius: 8px; font-weight: 700;
+}
+.exec-result {
+  margin-top: 12px; padding: 12px 14px; background: var(--cream2);
+  border-left: 4px solid var(--gold); font-size: 13px; border-radius: 0 8px 8px 0;
+  line-height: 1.7;
+}
+.ok-txt { color: var(--green); font-weight: 600; }
+.warn-txt { color: var(--red); font-weight: 600; }
+
+/* TOAST */
+.toast {
+  position: fixed; top: 20px; right: 20px;
+  background: var(--brown-dark); color: var(--gold-light);
+  padding: 12px 20px; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 13px;
+  z-index: 9999; border-left: 4px solid var(--gold); display: none;
+  animation: toastIn 0.25s cubic-bezier(.4,0,.2,1); max-width: 340px; border-radius: 0 10px 10px 0;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+}
+.toast.err { background: var(--red); color: #fff; border-left-color: #ff8a65; }
+@keyframes toastIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+
+/* MODAL */
+.modal-bg { position: fixed; inset: 0; background: rgba(20,8,4,0.75); z-index: 8888; display: none; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
+.modal-bg.open { display: flex; }
+.modal { background: var(--paper); border: 2px solid var(--border); padding: 28px; max-width: 440px; width: 90%; border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,0.3); }
+.modal h2 { color: var(--brown-dark); font-size: 14px; letter-spacing: 1px; margin-bottom: 10px; font-family: 'Playfair Display', serif; font-size: 18px; }
+.modal p { font-size: 13px; color: var(--text-soft); margin-bottom: 16px; line-height: 1.7; }
+.modal input { width: 100%; background: var(--cream); border: 2px solid var(--border); color: var(--text); padding: 9px 12px; font-family: 'Inter', sans-serif; font-size: 13px; margin-bottom: 12px; border-radius: 8px; }
+
+.fl { display: flex; } .gap8 { gap: 8px; } .mt8 { margin-top: 8px; }
+.stock-ok { color: var(--green); font-weight: 700; }
+.stock-warn { color: var(--red); font-weight: 700; }
+.stock-mid { color: var(--gold); font-weight: 700; }
+
+/* TIMING TABLE */
+.tiempo-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+.tiempo-table th { background: var(--brown-mid); color: var(--gold-light); padding: 8px 12px; text-align: center; font-size: 11px; letter-spacing: 1px; }
+.tiempo-table td { padding: 7px 12px; text-align: center; border-bottom: 1px solid var(--border); background: var(--paper); }
+.tiempo-table tr:last-child td { border-bottom: none; }
+.tiempo-table .col-n { font-weight: 700; color: var(--brown-dark); }
+.tiempo-table .col-t { color: var(--gold); font-weight: 700; }
+
+/* PLANIFICADOR */
+.plan-form { background: var(--paper); border: 1.5px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+.plan-result { background: var(--paper); border: 1.5px solid var(--gold); border-radius: 12px; padding: 18px; margin-top: 12px; }
+.plan-time-big { font-size: 36px; font-weight: 900; color: var(--gold); font-family: 'Playfair Display', serif; text-align: center; margin: 10px 0 4px; }
+.plan-time-lbl { text-align: center; font-size: 11px; color: var(--text-soft); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 16px; }
+.ing-need-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-radius: 7px; margin-bottom: 5px; background: var(--cream); font-size: 13px; }
+.ing-need-ok { border-left: 4px solid var(--green); }
+.ing-need-warn { border-left: 4px solid var(--red); }
+
+/* MULT BUTTONS */
+.btn-mult {
+  background: var(--paper); border: 2px solid var(--border); color: var(--text-soft);
+  padding: 7px 12px; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 700;
+  cursor: pointer; border-radius: 8px; transition: all 0.15s;
+}
+.btn-mult:hover { border-color: var(--gold); color: var(--gold); }
+.btn-mult.active { background: var(--gold); border-color: var(--gold); color: #fff; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-title">📦 CONTROL DE INVENTARIO</div>
+    <div class="header-sub" id="header-sub">Cargando...</div>
+  </div>
+  <button class="btn-nuevo" onclick="addItem()">+ NUEVO PRODUCTO</button>
+</div>
+
+<div class="tabs">
+  <button class="tab active" id="tab-inventario" onclick="switchTab('inventario')">📋 INVENTARIO</button>
+  <button class="tab" id="tab-compra" onclick="switchTab('compra')">📦 PEDIDO AL POR MAYOR <span class="badge" id="badge-compra" style="display:none">0</span></button>
+  <button class="tab" id="tab-recetas" onclick="switchTab('recetas')">🍳 RECETAS</button>
+  <button class="tab" id="tab-planificador" onclick="switchTab('planificador')">⏱ PLANIFICADOR</button>
+  <button class="tab" id="tab-pendiente" onclick="switchTab('pendiente')">📋 PENDIENTE <span class="badge" id="badge-pendiente" style="display:none">0</span></button>
+  <div style="margin-left:auto;display:flex;align-items:center;gap:6px;padding:0 12px">
+    <button class="tab" style="border-bottom:none;color:#a07850" onclick="exportarDatos()">⬇ EXPORTAR</button>
+    <label class="tab" style="border-bottom:none;color:#a07850;cursor:pointer" title="Importar JSON">⬆ IMPORTAR<input type="file" accept=".json" style="display:none" onchange="importarDatos(event)"></label>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Modal API Key -->
+<div class="modal-bg" id="modal-api">
+  <div class="modal">
+    <h2>🔑 API KEY DE CLAUDE (para captura por foto)</h2>
+    <p>Para analizar imágenes con IA necesitas una API key de Anthropic (claude.ai → configuración → API). Se guarda solo en tu navegador, nunca sale de tu dispositivo.</p>
+    <input type="password" id="api-key-input" placeholder="sk-ant-api03-...">
+    <div class="fl gap8" style="justify-content:flex-end">
+      <button class="btn-ghost" onclick="closeApiModal()">Cancelar</button>
+      <button class="btn-b" onclick="saveApiKey()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== TAB INVENTARIO ====== -->
+<div id="panel-inventario" class="content">
+  <div class="filtros">
+    <input class="input-search" type="text" placeholder="🔍 Buscar producto..." oninput="renderInventario()" id="search-input">
+    <select class="select-filter" id="filter-cat" onchange="renderInventario()">
+      <option value="todas">TODAS LAS CATEGORÍAS</option>
+      <option value="picoteo">PICOTEO</option>
+      <option value="snacks">SNACKS</option>
+      <option value="bocatas">BOCATAS</option>
+      <option value="dulces">DULCES</option>
+      <option value="postres">POSTRES</option>
+      <option value="bebidas calientes">BEBIDAS CALIENTES</option>
+      <option value="bebidas frías">BEBIDAS FRÍAS</option>
+      <option value="refrescos">REFRESCOS</option>
+      <option value="coleccionable">COLECCIONABLE</option>
+      <option value="comida exclusiva">COMIDA EXCLUSIVA</option>
+      <option value="bebida exclusiva">BEBIDA EXCLUSIVA</option>
+      <option value="ingredientes">INGREDIENTES</option>
+    </select>
+    <select class="select-filter" id="filter-adq" onchange="renderInventario()">
+      <option value="todas">TODOS LOS TIPOS</option>
+      <option value="compra">COMPRA</option>
+      <option value="cocina">COCINA</option>
+      <option value="al por mayor">AL POR MAYOR</option>
+    </select>
+  </div>
+  <div id="items-list"></div>
+</div>
+
+<!-- ====== TAB PEDIDO AL POR MAYOR ====== -->
+<div id="panel-compra" class="content" style="display:none">
+  <div class="section-label">PRODUCTOS AL POR MAYOR QUE NECESITAN REPOSICIÓN</div>
+  <div id="lista-compra-content"></div>
+</div>
+
+
+<!-- ====== TAB RECETAS ====== -->
+<div id="panel-recetas" class="content" style="display:none">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <div class="section-label" style="margin-bottom:0">RECETAS GUARDADAS</div>
+    <button class="btn-p" onclick="addReceta()">+ NUEVA RECETA</button>
+  </div>
+  <div class="filtros" style="margin-bottom:14px">
+    <input class="input-search" type="text" placeholder="🔍 Buscar receta..." oninput="renderRecetas()" id="search-receta">
+    <select class="select-filter" id="filter-receta-cat" onchange="renderRecetas()">
+      <option value="todas">TODAS LAS CATEGORÍAS</option>
+      <option value="picoteo">PICOTEO</option>
+      <option value="snacks">SNACKS</option>
+      <option value="bocatas">BOCATAS</option>
+      <option value="dulces">DULCES</option>
+      <option value="postres">POSTRES</option>
+      <option value="bebidas calientes">BEBIDAS CALIENTES</option>
+      <option value="bebidas frías">BEBIDAS FRÍAS</option>
+      <option value="refrescos">REFRESCOS</option>
+      <option value="coleccionable">COLECCIONABLE</option>
+      <option value="comida exclusiva">COMIDA EXCLUSIVA</option>
+      <option value="bebida exclusiva">BEBIDA EXCLUSIVA</option>
+      <option value="ingredientes">INGREDIENTES</option>
+    </select>
+  </div>
+  <div id="recetas-list"></div>
+</div>
+
+<!-- ====== TAB PLANIFICADOR ====== -->
+<div id="panel-planificador" class="content" style="display:none">
+  <div class="section-label">PLANIFICADOR DE PRODUCCIÓN</div>
+  <div class="plan-form">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <span class="field-label" style="margin-bottom:0">RECETAS A PLANIFICAR</span>
+      <button class="btn-p" style="font-size:11px;padding:6px 14px" onclick="addPlanLinea()">+ AÑADIR RECETA</button>
+    </div>
+    <div id="plan-lineas"></div>
+    <div style="margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <span class="field-label" style="margin-bottom:0">MULTIPLICADOR</span>
+      <div style="display:flex;gap:5px">
+        <button class="btn-mult active" onclick="setMult(1)">×1</button>
+        <button class="btn-mult" onclick="setMult(2)">×2</button>
+        <button class="btn-mult" onclick="setMult(3)">×3</button>
+        <button class="btn-mult" onclick="setMult(4)">×4</button>
+        <button class="btn-mult" onclick="setMult(5)">×5</button>
+      </div>
+    </div>
+    <div id="plan-result" style="margin-top:14px"></div>
+  </div>
+</div>
+<!-- ====== TAB PENDIENTE ====== -->
+<div id="panel-pendiente" class="content" style="display:none">
+  <div id="pendiente-content"></div>
+</div>
+
+<script>
+// =========== DATOS ===========
+const CATEGORIAS = ["picoteo","snacks","bocatas","dulces","postres","bebidas calientes","bebidas frías","refrescos","coleccionable","comida exclusiva","bebida exclusiva","ingredientes"];
+const ADQUISICION = ["compra","cocina","al por mayor"];
+const CAT_COLORS = {
+  "picoteo":"#c8873a","snacks":"#2d6a4f","bocatas":"#8b5e3c","dulces":"#a0522d",
+  "postres":"#7a4e2d","bebidas calientes":"#5c3d1e","bebidas frías":"#4a7c6f",
+  "refrescos":"#3d6b8a","coleccionable":"#6b4a8a","comida exclusiva":"#b8762a",
+  "bebida exclusiva":"#3a6b7a","ingredientes":"#4a7a3a"
+};
+const getMax = c => c==="ingredientes"?3000:1000;
+
+// =========== ESTADO ===========
+let items=[], recetas=[], editItemId=null, editRecetaId=null;
+let capFoto=[], capDiscord=[];
+
+// =========== STORAGE ===========
+function saveAll(){ try{ localStorage.setItem("inv2-items",JSON.stringify(items)); localStorage.setItem("inv2-recetas",JSON.stringify(recetas)); }catch(e){} }
+function loadAll(){ try{ const i=localStorage.getItem("inv2-items"); const r=localStorage.getItem("inv2-recetas"); if(i)items=JSON.parse(i); if(r)recetas=JSON.parse(r); }catch(e){items=[];recetas=[];} }
+
+// =========== TOAST ===========
+let toastT;
+function toast(msg,err=false){ clearTimeout(toastT); const t=document.getElementById("toast"); t.textContent=(err?"✕ ":"✓ ")+msg; t.className="toast"+(err?" err":""); t.style.display="block"; toastT=setTimeout(()=>t.style.display="none",3000); }
+
+// =========== TABS ===========
+function switchTab(n){
+  ["inventario","compra","recetas","planificador","pendiente"].forEach(t=>{
+    document.getElementById("tab-"+t).classList.remove("active");
+    document.getElementById("panel-"+t).style.display="none";
+  });
+  document.getElementById("tab-"+n).classList.add("active");
+  document.getElementById("panel-"+n).style.display="block";
+  if(n==="compra") renderListaCompra();
+  if(n==="recetas") renderRecetas();
+  if(n==="planificador") initPlanificador();
+  if(n==="pendiente") renderPendiente();
+}
+
+// =========== INVENTARIO ===========
+function renderInventario(){
+  const search=(document.getElementById("search-input").value||"").toLowerCase();
+  const fcat=document.getElementById("filter-cat").value;
+  const fadq=document.getElementById("filter-adq").value;
+  const filtered=items
+    .filter(it=>(fcat==="todas"||it.categoria===fcat)&&(fadq==="todas"||it.adquisicion===fadq)&&(it.nombre||"").toLowerCase().includes(search))
+    .sort((a,b)=>{
+      const catA=a.categoria||""; const catB=b.categoria||"";
+      if(catA!==catB) return catA.localeCompare(catB,'es');
+      return (a.nombre||"").localeCompare(b.nombre||"",'es');
+    });
+  const nec=items.filter(it=>it.nombre&&it.stock<getMax(it.categoria)).length;
+  document.getElementById("header-sub").textContent=`${items.length} productos · ${nec} necesitan reposición`;
+  const bd=document.getElementById("badge-compra"); bd.textContent=nec; bd.style.display=nec>0?"inline":"none";
+  // Update pendiente badge
+  const necPend=items.filter(it=>it.nombre&&(it.adquisicion==="cocina"||it.adquisicion==="compra")&&it.stock<getMax(it.categoria)).length;
+  const bdP=document.getElementById("badge-pendiente"); if(bdP){bdP.textContent=necPend; bdP.style.display=necPend>0?"inline":"none";}
+  const c=document.getElementById("items-list");
+  if(!filtered.length){c.innerHTML='<div class="empty">No hay productos. Pulsa "+ NUEVO PRODUCTO".</div>';return;}
+  c.innerHTML=filtered.map(it=>{
+    const isE=editItemId===it.id;
+    const max=getMax(it.categoria);
+    const pct=Math.min(100,(it.stock/max)*100);
+    const falta=Math.max(0,max-it.stock);
+    const col=CAT_COLORS[it.categoria]||"#888";
+    const barCol=pct<30?"#8b2a0a":pct<70?"#c8873a":"#2d6a4f";
+    if(isE){
+      return `<div class="item-card editing">
+        <div class="cat-tag" style="background:${col}">${(it.categoria||"").toUpperCase()}</div>
+        <div class="edit-grid">
+          <div class="edit-row">
+            <div class="edit-field" style="flex:2;min-width:140px"><span class="field-label">NOMBRE</span>
+              <input class="input-edit" id="en-${it.id}" value="${x(it.nombre)}" placeholder="Nombre" style="width:100%"></div>
+            <div class="edit-field"><span class="field-label">CATEGORÍA</span>
+              <select class="input-edit" id="ec-${it.id}">${CATEGORIAS.map(c=>`<option value="${c}"${it.categoria===c?" selected":""}>${c}</option>`).join("")}</select></div>
+            <div class="edit-field"><span class="field-label">STOCK</span>
+              <input class="input-edit" type="number" min="0" id="es-${it.id}" value="${it.stock}" style="width:90px"></div>
+            <div class="edit-field"><span class="field-label">ADQUISICIÓN</span>
+              <select class="input-edit" id="ea-${it.id}">${ADQUISICION.map(a=>`<option value="${a}"${it.adquisicion===a?" selected":""}>${a}</option>`).join("")}</select></div>
+          </div>
+          <div class="edit-field"><span class="field-label">NOTAS</span>
+            <textarea class="input-edit" id="eno-${it.id}" rows="2" style="width:100%;resize:vertical">${x(it.notas)}</textarea></div>
+          <div class="fl gap8">
+            <button class="btn-g" onclick="saveItem('${it.id}')">✓ GUARDAR</button>
+            <button class="btn-r" onclick="delItem('${it.id}')">🗑 ELIMINAR</button>
+          </div>
+        </div></div>`;
+    }
+    return `<div class="item-card" id="card-item-${it.id}" onclick="toggleCardEdit(event,this,'item')">
+      <div class="cat-tag" style="background:${col}">${(it.categoria||"").toUpperCase()}</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="item-nombre">${x(it.nombre)||'<span style="color:#333">Sin nombre</span>'}</div>
+          <div class="item-meta">${(it.adquisicion||"").toUpperCase()} · Stock: <span class="stock-mid">${it.stock}</span>/${max}
+            ${falta>0?`<span class="stock-warn" style="margin-left:8px">Faltan: ${falta}</span>`:`<span class="stock-ok" style="margin-left:8px">✓ Completo</span>`}
+          </div>
+          ${it.notas?`<div class="item-notas">📝 ${x(it.notas)}</div>`:""}
+        </div>
+        <button class="btn-edit" onclick="editItem('${it.id}')">✏ EDITAR</button>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="background:${barCol};width:${pct}%"></div></div>
+    </div>`;
+  }).join("");
+}
+
+function addItem(){ const it={id:uid(),nombre:"",categoria:"snacks",stock:0,adquisicion:"compra",notas:""}; items.unshift(it); editItemId=it.id; saveAll(); switchTab("inventario"); renderInventario(); }
+function editItem(id){ editItemId=id; renderInventario(); setTimeout(()=>{const e=document.getElementById("en-"+id);if(e)e.focus();},50); }
+function saveItem(id){
+  const it=items.find(x=>x.id===id); if(!it)return;
+  it.nombre=document.getElementById("en-"+id).value;
+  it.categoria=document.getElementById("ec-"+id).value;
+  it.stock=Math.max(0,parseInt(document.getElementById("es-"+id).value)||0);
+  it.adquisicion=document.getElementById("ea-"+id).value;
+  it.notas=document.getElementById("eno-"+id).value;
+  editItemId=null; saveAll(); renderInventario(); toast("Guardado");
+}
+function delItem(id){ if(!confirm("¿Eliminar?"))return; items=items.filter(i=>i.id!==id); editItemId=null; saveAll(); renderInventario(); toast("Eliminado"); }
+
+// =========== LISTA COMPRA ===========
+const checked=new Set();
+function getListaOrdenada(){
+  return items
+    .filter(it=>it.nombre&&it.adquisicion==="al por mayor"&&it.stock<getMax(it.categoria))
+    .map(it=>({...it,falta:getMax(it.categoria)-it.stock}))
+    .sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+}
+function renderListaCompra(){
+  const c=document.getElementById("lista-compra-content");
+  const lista=getListaOrdenada();
+  if(!lista.length){c.innerHTML='<div class="empty">✓ No hay productos al por mayor que necesiten reposición</div>';return;}
+  let html='<div class="grupo">';
+  lista.forEach(it=>{
+    const ck=checked.has(it.id);
+    html+=`<div class="compra-item ${ck?"checked":""}" style="border-left-color:${CAT_COLORS[it.categoria]||"#888"}">
+      <input type="checkbox" class="compra-check" ${ck?"checked":""} onchange="toggleCheck('${it.id}',this.checked)">
+      <div style="flex:1"><span class="compra-nombre">${x(it.nombre)}</span></div>
+      <div style="text-align:right">
+        <span class="compra-falta">${it.falta}</span><span style="color:var(--text-soft);font-size:10px;margin-left:3px">uds.</span>
+        <div class="compra-stock-info">stock: ${it.stock}</div>
+      </div>
+    </div>`;
+  });
+  html+='</div>';
+  const tot=lista.reduce((s,it)=>s+it.falta,0);
+  html+=`<div class="resumen-bar">
+    <span>Total: <span class="stock-mid">${tot}</span> uds · <span class="stock-mid">${lista.length}</span> productos</span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn-o" onclick="copiarDiscord()" style="font-size:11px;padding:6px 14px">📋 COPIAR PARA DISCORD</button>
+      ${checked.size>0?`<button class="btn-g" onclick="marcarComprado()" style="font-size:11px;padding:6px 12px">✓ RELLENAR STOCK (${checked.size})</button>`:""}
+    </div>
+  </div>`;
+  c.innerHTML=html;
+}
+function toggleCheck(id,v){ if(v)checked.add(id);else checked.delete(id); renderListaCompra(); }
+function marcarComprado(){
+  checked.forEach(id=>{const it=items.find(x=>x.id===id);if(it)it.stock=getMax(it.categoria);});
+  checked.clear(); saveAll(); renderListaCompra(); toast('Stock rellenado al máximo');
+}
+function copiarDiscord(){
+  const lista=getListaOrdenada();
+  if(!lista.length){toast('No hay productos que pedir',true);return;}
+  const texto=lista.map(it=>`* ${it.nombre} \`${it.falta}\``).join('\n');
+  navigator.clipboard.writeText(texto)
+    .then(()=>toast('¡Copiado al portapapeles!'))
+    .catch(()=>{
+      const ta=document.createElement('textarea');
+      ta.value=texto; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+      toast('¡Copiado al portapapeles!');
+    });
+}
+
+// =========== PENDIENTE ===========
+function renderPendiente(){
+  const c = document.getElementById("pendiente-content");
+  let html = "";
+
+  // ---- SECCIÓN 1: Recetas que faltan (productos tipo "cocina") ----
+  const productosCocina = items.filter(it => it.nombre && it.adquisicion === "cocina");
+  const recetasFaltantes = productosCocina
+    .map(it => {
+      const max = getMax(it.categoria);
+      const falta = Math.max(0, max - it.stock);
+      return {...it, falta, max};
+    })
+    .filter(it => it.falta > 0)
+    .sort((a,b) => {
+      const catA = a.categoria||""; const catB = b.categoria||"";
+      if(catA !== catB) return catA.localeCompare(catB,'es');
+      return (a.nombre||"").localeCompare(b.nombre||"",'es');
+    });
+
+  // ---- SECCIÓN 2: Productos que hay que comprar (compra) ----
+  const productosCompra = items
+    .filter(it => it.nombre && it.adquisicion === "compra")
+    .map(it => {
+      const max = getMax(it.categoria);
+      const falta = Math.max(0, max - it.stock);
+      return {...it, falta, max};
+    })
+    .filter(it => it.falta > 0)
+    .sort((a,b) => {
+      const catA = a.categoria||""; const catB = b.categoria||"";
+      if(catA !== catB) return catA.localeCompare(catB,'es');
+      return (a.nombre||"").localeCompare(b.nombre||"",'es');
+    });
+
+  const totalPendiente = recetasFaltantes.length + productosCompra.length;
+  const badge = document.getElementById("badge-pendiente");
+  badge.textContent = totalPendiente;
+  badge.style.display = totalPendiente > 0 ? "inline" : "none";
+
+  // Render recetas faltantes (cocina)
+  html += `<div class="section-label" style="margin-bottom:12px">🍳 RECETAS POR HACER (PRODUCTOS COCINA)</div>`;
+  if(!recetasFaltantes.length){
+    html += `<div class="empty" style="padding:30px;margin-bottom:20px">✓ Todos los productos de cocina están al máximo</div>`;
+  } else {
+    html += `<div class="grupo">`;
+    recetasFaltantes.forEach(it => {
+      const col = CAT_COLORS[it.categoria] || "#888";
+      html += `<div class="compra-item" style="border-left-color:${col}">
+        <div style="flex:1">
+          <span class="compra-nombre">${x(it.nombre)}</span>
+          <div class="compra-stock-info" style="margin-top:2px">
+            <span style="background:${col};color:#fff;padding:1px 7px;border-radius:10px;font-size:9px;font-weight:700;letter-spacing:1px">${(it.categoria||"").toUpperCase()}</span>
+            <span style="margin-left:6px">stock actual: ${it.stock} / ${it.max}</span>
+          </div>
+        </div>
+        <div style="text-align:right">
+          <span class="compra-falta">${it.falta}</span>
+          <span style="color:var(--text-soft);font-size:10px;margin-left:3px">por hacer</span>
+        </div>
+      </div>`;
+    });
+    const totCocina = recetasFaltantes.reduce((s,it)=>s+it.falta,0);
+    html += `</div>
+    <div class="resumen-bar" style="margin-bottom:24px">
+      <span>Total: <span class="stock-mid">${totCocina}</span> uds · <span class="stock-mid">${recetasFaltantes.length}</span> productos</span>
+      <button class="btn-o" onclick="copiarPendienteCocina()" style="font-size:11px;padding:6px 14px">📋 COPIAR PARA DISCORD</button>
+    </div>`;
+  }
+
+  // Render productos a comprar
+  html += `<div class="section-label" style="margin-bottom:12px">🛒 PRODUCTOS A COMPRAR</div>`;
+  if(!productosCompra.length){
+    html += `<div class="empty" style="padding:30px">✓ Todos los productos de compra están al máximo</div>`;
+  } else {
+    html += `<div class="grupo">`;
+    productosCompra.forEach(it => {
+      const col = CAT_COLORS[it.categoria] || "#888";
+      html += `<div class="compra-item" style="border-left-color:${col}">
+        <div style="flex:1">
+          <span class="compra-nombre">${x(it.nombre)}</span>
+          <div class="compra-stock-info" style="margin-top:2px">
+            <span style="background:${col};color:#fff;padding:1px 7px;border-radius:10px;font-size:9px;font-weight:700;letter-spacing:1px">${(it.categoria||"").toUpperCase()}</span>
+            <span style="margin-left:6px">stock actual: ${it.stock} / ${it.max}</span>
+          </div>
+        </div>
+        <div style="text-align:right">
+          <span class="compra-falta">${it.falta}</span>
+          <span style="color:var(--text-soft);font-size:10px;margin-left:3px">por comprar</span>
+        </div>
+      </div>`;
+    });
+    const totCompra = productosCompra.reduce((s,it)=>s+it.falta,0);
+    html += `</div>
+    <div class="resumen-bar">
+      <span>Total: <span class="stock-mid">${totCompra}</span> uds · <span class="stock-mid">${productosCompra.length}</span> productos</span>
+      <button class="btn-o" onclick="copiarPendienteCompra()" style="font-size:11px;padding:6px 14px">📋 COPIAR PARA DISCORD</button>
+    </div>`;
+  }
+
+  c.innerHTML = html;
+}
+
+function copiarPendienteCocina(){
+  const lista = items.filter(it=>it.nombre&&it.adquisicion==="cocina"&&it.stock<getMax(it.categoria))
+    .map(it=>({...it,falta:getMax(it.categoria)-it.stock}))
+    .sort((a,b)=>{
+      const cA=a.categoria||"", cB=b.categoria||"";
+      if(cA!==cB) return cA.localeCompare(cB,'es');
+      return a.nombre.localeCompare(b.nombre,'es');
+    });
+  if(!lista.length){toast('No hay recetas pendientes',true);return;}
+
+  const porCat = {};
+  lista.forEach(it=>{
+    const cat = (it.categoria||"sin categoría").toUpperCase();
+    if(!porCat[cat]) porCat[cat] = [];
+    porCat[cat].push(it);
+  });
+
+  let lineas = ["# \n📋 RECETAS POR HACER"];
+  Object.entries(porCat).forEach(([cat, prods])=>{
+    lineas.push(`## ${cat}`);
+    prods.forEach(it=>{
+      const recetaAsoc = recetas.find(r=>
+        r.nombre.toLowerCase()===it.nombre.toLowerCase() ||
+        r.nombre.toLowerCase().includes(it.nombre.toLowerCase())
+      );
+      if(recetaAsoc && recetaAsoc.ings && recetaAsoc.ings.length){
+        const ejecuciones = Math.ceil(it.falta / (recetaAsoc.raciones||1));
+        const ingsStr = recetaAsoc.ings.map(ing=>{
+          const prod = items.find(i=>i.id===ing.itemId);
+          if(!prod) return null;
+          const necTotal = parseFloat((ing.qty * ejecuciones).toFixed(2));
+          return `${necTotal} ${prod.nombre}`;
+        }).filter(Boolean).join(' + ');
+        const linea = ingsStr
+          ? `* **${it.nombre}:** ${ingsStr} — \`${it.falta}\``
+          : `* **${it.nombre}** — \`${it.falta}\``;
+        lineas.push(linea);
+      } else {
+        lineas.push(`* **${it.nombre}** — \`${it.falta}\``);
+      }
+    });
+  });
+
+  _copiar(lineas.join("\n"));
+}
+
+function copiarPendienteCompra(){
+  const lista = items.filter(it=>it.nombre&&it.adquisicion==="compra"&&it.stock<getMax(it.categoria))
+    .map(it=>({...it,falta:getMax(it.categoria)-it.stock}))
+    .sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  if(!lista.length){toast('No hay productos a comprar',true);return;}
+  const texto = lista.map(it=>`* ${it.nombre} \`${it.falta}\``).join('\n');
+  _copiar(texto);
+}
+
+function _copiar(texto){
+  navigator.clipboard.writeText(texto)
+    .then(()=>toast('¡Copiado al portapapeles!'))
+    .catch(()=>{
+      const ta=document.createElement('textarea');
+      ta.value=texto; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+      toast('¡Copiado al portapapeles!');
+    });
+}
+
+// =========== API KEY ===========
+const getKey=()=>localStorage.getItem("cl-api-key")||"";
+function openApiModal(){ document.getElementById("modal-api").classList.add("open"); document.getElementById("api-key-input").value=getKey(); }
+function closeApiModal(){ document.getElementById("modal-api").classList.remove("open"); }
+function saveApiKey(){ localStorage.setItem("cl-api-key",document.getElementById("api-key-input").value.trim()); closeApiModal(); toast("API key guardada"); }
+
+// =========== CAPTURA FOTO ===========
+function handleDrop(e){ e.preventDefault(); document.getElementById("dropzone").classList.remove("drag"); const f=e.dataTransfer.files[0]; if(f&&f.type.startsWith("image/"))procesarFoto(f); }
+function handleFileSelect(e){ const f=e.target.files[0]; if(f)procesarFoto(f); }
+
+async function procesarFoto(file){
+  const apiKey=getKey();
+  if(!apiKey){ openApiModal(); toast("Configura primero la API key",true); return; }
+  const reader=new FileReader();
+  reader.onload=async(ev)=>{
+    const b64=ev.target.result.split(",")[1];
+    const mt=file.type;
+    const img=document.getElementById("foto-preview-img");
+    img.src=ev.target.result; img.style.display="block";
+    document.getElementById("foto-loading").style.display="block";
+    document.getElementById("foto-result").innerHTML="";
+    document.getElementById("foto-action-btns").style.display="none";
+    try{
+      const res=await fetch("https://api.anthropic.com/v1/messages",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+        body:JSON.stringify({
+          model:"claude-sonnet-4-20250514",max_tokens:1000,
+          messages:[{role:"user",content:[
+            {type:"image",source:{type:"base64",media_type:mt,data:b64}},
+            {type:"text",text:`Analiza esta imagen. Extrae todos los productos y cantidades visibles en la lista de compra.
+Responde SOLO con JSON puro sin markdown ni texto extra:
+{"items":[{"nombre":"nombre del producto","cantidad":numero_entero}]}
+Si no se ve cantidad usa null. Nombres en español.`}
+          ]}]
+        })
+      });
+      const data=await res.json();
+      if(data.error)throw new Error(data.error.message);
+      const txt=data.content[0].text.replace(/```json|```/g,"").trim();
+      const parsed=JSON.parse(txt);
+      capFoto=parsed.items||[];
+      document.getElementById("foto-result").innerHTML=buildPreviewHTML(capFoto);
+      document.getElementById("foto-action-btns").style.display="flex";
+    }catch(err){
+      document.getElementById("foto-result").innerHTML=`<div style="color:#ef9a9a;font-size:12px;margin-top:8px">Error: ${x(err.message)}</div>`;
+    }finally{
+      document.getElementById("foto-loading").style.display="none";
+    }
+  };
+  reader.readAsDataURL(file);
+}
+function resetFoto(){
+  capFoto=[];
+  document.getElementById("foto-preview-img").style.display="none";
+  document.getElementById("foto-result").innerHTML="";
+  document.getElementById("foto-action-btns").style.display="none";
+  document.getElementById("file-input").value="";
+}
+
+// =========== CAPTURA DISCORD ===========
+function procesarDiscord(){
+  const txt=document.getElementById("discord-textarea").value;
+  capDiscord=[];
+  txt.split("\n").forEach(l=>{
+    const m=l.match(/[-*•]?\s*(.+?)\s*[x×:]\s*(\d+)\s*$/i)||l.match(/[-*•]?\s*(.+?)\s+(\d+)\s*$/i);
+    if(m){const nom=m[1].replace(/^[-*•\s]+/,"").trim(); if(nom.length>1)capDiscord.push({nombre:nom,cantidad:parseInt(m[2])});}
+    else{const nom=l.replace(/^[-*•\s🔸🔹➡️📌📦🛒]+/,"").trim(); if(nom.length>2&&!/^[\d\s\W]+$/.test(nom))capDiscord.push({nombre:nom,cantidad:null});}
+  });
+  if(!capDiscord.length){toast("No se detectaron productos",true);return;}
+  document.getElementById("discord-result").innerHTML=buildPreviewHTML(capDiscord);
+  document.getElementById("btn-ap-discord").style.display="inline-block";
+}
+function limpiarDiscord(){
+  document.getElementById("discord-textarea").value="";
+  document.getElementById("discord-result").innerHTML="";
+  document.getElementById("btn-ap-discord").style.display="none";
+  capDiscord=[];
+}
+
+function buildPreviewHTML(data){
+  if(!data.length)return'<div class="empty">No se detectaron productos</div>';
+  let h=`<div style="font-size:10px;color:#c19a6b;letter-spacing:2px;margin-bottom:8px">PREVISUALIZACIÓN — ${data.length} productos</div>`;
+  data.forEach(it=>{
+    const ex=items.find(p=>(p.nombre||"").toLowerCase()===it.nombre.toLowerCase());
+    h+=`<div class="preview-item ${ex?"preview-exist":"preview-nuevo"}">
+      <div><span style="font-size:12px">${x(it.nombre)}</span><span class="preview-lbl">${ex?"✓ actualizar stock":"✦ nuevo producto"}</span></div>
+          <span style="color:${it.cantidad?"#d4a574":"#a0522d"};font-weight:bold;font-size:12px">${it.cantidad?"+"+it.cantidad:"sin cantidad"}</span>
+    </div>`;
+  });
+  return h;
+}
+function aplicarCaptura(origen){
+  const data=origen==="foto"?capFoto:capDiscord;
+  let n=0,a=0;
+  data.forEach(({nombre,cantidad})=>{
+    if(!cantidad)return;
+    const idx=items.findIndex(p=>(p.nombre||"").toLowerCase()===nombre.toLowerCase());
+    if(idx!==-1){items[idx].stock=Math.min(getMax(items[idx].categoria),items[idx].stock+cantidad);a++;}
+    else{items.push({id:uid(),nombre,categoria:"snacks",stock:cantidad,adquisicion:"compra",notas:""});n++;}
+  });
+  saveAll();
+  if(origen==="foto")resetFoto();else limpiarDiscord();
+  toast(`${a} actualizados, ${n} nuevos añadidos`);
+  switchTab("inventario"); renderInventario();
+}
+
+// =========== RECETAS ===========
+function renderRecetas(){
+  const c=document.getElementById("recetas-list");
+  const searchR=(document.getElementById("search-receta")||{value:""}).value.toLowerCase();
+  const fcatR=(document.getElementById("filter-receta-cat")||{value:"todas"}).value;
+  const recetasFiltradas=recetas.filter(r=>
+    (fcatR==="todas"||(r.categoria||"")=== fcatR) &&
+    (r.nombre||"").toLowerCase().includes(searchR)
+  );
+  if(!recetasFiltradas.length){c.innerHTML='<div class="empty">No hay recetas. Pulsa "+ NUEVA RECETA".</div>';return;}
+  const recetasOrdenadas=[...recetasFiltradas].sort((a,b)=>{
+    const catA=a.categoria||""; const catB=b.categoria||"";
+    if(catA!==catB) return catA.localeCompare(catB,'es');
+    return (a.nombre||"").localeCompare(b.nombre||"",'es');
+  });
+  // editing card always first
+  const recetasSorted = editRecetaId
+    ? [recetasOrdenadas.find(r=>r.id===editRecetaId), ...recetasOrdenadas.filter(r=>r.id!==editRecetaId)].filter(Boolean)
+    : recetasOrdenadas;
+  c.innerHTML=recetasSorted.map(r=>{
+    const isE=editRecetaId===r.id;
+    if(isE){
+      return `<div class="receta-card editing">
+        <div class="edit-grid">
+          <div class="edit-row">
+            <div class="edit-field" style="flex:2;min-width:150px"><span class="field-label">NOMBRE DE LA RECETA</span>
+              <input class="input-edit" id="rn-${r.id}" value="${x(r.nombre)}" placeholder="Ej: Café con leche" style="width:100%"></div>
+            <div class="edit-field"><span class="field-label">CATEGORÍA</span>
+              <select class="input-edit" id="rc-${r.id}">${CATEGORIAS.map(c=>`<option value="${c}"${(r.categoria||"postres")===c?" selected":""}>${c}</option>`).join("")}</select></div>
+            <div class="edit-field"><span class="field-label">RACIONES QUE PRODUCE</span>
+              <input class="input-edit" type="number" min="1" id="ru-${r.id}" value="${r.raciones||1}" style="width:80px" title="Cuántas raciones produce esta receta de una sola vez"></div>
+          </div>
+          <div><span class="field-label">INGREDIENTES (por ${r.raciones||1} ración/es)</span>
+            <div id="ied-${r.id}">
+              ${(r.ings||[]).map((ing,i)=>`
+              <div class="edit-row" style="margin-top:6px">
+                <select class="input-edit" id="ii-${r.id}-${i}" style="flex:2;min-width:130px">
+                  <option value="">— Seleccionar ingrediente —</option>
+                  ${items.filter(it=>it.categoria==="ingredientes").map(it=>`<option value="${x(it.id)}"${ing.itemId===it.id?" selected":""}>${x(it.nombre)}</option>`).join("")}
+                </select>
+                <input class="input-edit" type="number" min="0" step="0.1" id="iq-${r.id}-${i}" value="${ing.qty||1}" style="width:80px" placeholder="Cant.">
+                <button class="btn-r" onclick="remIng('${r.id}',${i})" style="padding:5px 9px">✕</button>
+              </div>`).join("")}
+            </div>
+            <button class="btn-ghost mt8" onclick="addIng('${r.id}')" style="font-size:11px;margin-top:8px">+ Añadir ingrediente</button>
+          </div>
+          <div class="fl gap8">
+            <button class="btn-g" onclick="saveReceta('${r.id}')">✓ GUARDAR RECETA</button>
+            <button class="btn-r" onclick="delReceta('${r.id}')">🗑 ELIMINAR</button>
+          </div>
+        </div></div>`;
+    }
+    const rCol=CAT_COLORS[r.categoria]||"#888";
+    return `<div class="receta-card" id="card-receta-${r.id}" onclick="toggleCardEdit(event,this,'receta')">
+      <div class="cat-tag" style="background:${rCol}">${(r.categoria||"").toUpperCase()}</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="receta-title" style="margin-right:90px">🍽 ${x(r.nombre)||'<span style="color:#333">Sin nombre</span>'}</div>
+          <div style="font-size:10px;color:#555;margin-top:2px">Receta para ${r.raciones||1} ración(es)</div>
+        </div>
+        <button class="btn-edit" onclick="editReceta('${r.id}')">✏ EDITAR</button>
+      </div>
+      <div class="receta-ingredientes" style="margin-top:8px">
+        ${(r.ings||[]).map(ing=>{
+          const prod=items.find(i=>i.id===ing.itemId);
+          return `<div class="ing-row">
+            <span class="ing-nombre">${prod?x(prod.nombre):'<span style="color:#ef9a9a">¡Producto eliminado!</span>'}</span>
+            <span class="ing-cant">${ing.qty}</span>
+            ${prod?`<span style="font-size:10px;color:#333;margin-left:4px">· stock: ${prod.stock}</span>`:""}
+          </div>`;
+        }).join("")}
+      </div>
+      <div id="er-${r.id}"></div>
+    </div>`;
+  }).join("");
+}
+
+function addReceta(){ const r={id:uid(),nombre:"",categoria:"postres",raciones:1,ings:[]}; recetas.unshift(r); editRecetaId=r.id; saveAll(); renderRecetas(); }
+function editReceta(id){ editRecetaId=id; renderRecetas(); }
+function delReceta(id){ if(!confirm("¿Eliminar receta?"))return; recetas=recetas.filter(r=>r.id!==id); editRecetaId=null; saveAll(); renderRecetas(); toast("Receta eliminada"); }
+function clearExecResult(id){ document.getElementById("er-"+id).innerHTML=""; }
+
+function captureFormState(id){
+  // Guarda el estado actual del formulario en el objeto receta antes de redibujar
+  const r=recetas.find(r=>r.id===id); if(!r)return;
+  const nombreEl=document.getElementById("rn-"+id);
+  const catEl=document.getElementById("rc-"+id);
+  const racionesEl=document.getElementById("ru-"+id);
+  if(nombreEl) r.nombre=nombreEl.value;
+  if(catEl) r.categoria=catEl.value;
+  if(racionesEl) r.raciones=Math.max(1,parseInt(racionesEl.value)||1);
+  r.ings=r.ings.map((_,i)=>({
+    itemId:(document.getElementById("ii-"+id+"-"+i)||{}).value||"",
+    qty:parseFloat((document.getElementById("iq-"+id+"-"+i)||{}).value)||0,
+    unit:""
+  }));
+}
+
+function addIng(rid){
+  const r=recetas.find(r=>r.id===rid); if(!r)return;
+  captureFormState(rid);
+  r.ings.push({itemId:"",qty:1,unit:""}); saveAll(); renderRecetas();
+}
+function remIng(rid,i){
+  const r=recetas.find(r=>r.id===rid); if(!r)return;
+  captureFormState(rid);
+  r.ings.splice(i,1); saveAll(); renderRecetas();
+}
+function saveReceta(id){
+  const r=recetas.find(r=>r.id===id); if(!r)return;
+  r.nombre=document.getElementById("rn-"+id).value;
+  r.categoria=document.getElementById("rc-"+id).value;
+  r.raciones=Math.max(1,parseInt(document.getElementById("ru-"+id).value)||1);
+  r.ings=r.ings.map((_,i)=>({
+    itemId:document.getElementById("ii-"+id+"-"+i).value,
+    qty:parseFloat(document.getElementById("iq-"+id+"-"+i).value)||0,
+    unit:""
+  })).filter(ing=>ing.itemId);
+  editRecetaId=null; saveAll(); renderRecetas(); toast("Receta guardada");
+}
+
+function previewEjec(id){
+  const r=recetas.find(r=>r.id===id); if(!r)return;
+  const porcs=parseFloat(document.getElementById("porc-"+id).value)||1;
+  const mult=porcs/(r.raciones||1);
+  let html=`<div class="exec-result"><div style="font-size:10px;color:#d4a574;letter-spacing:1px;margin-bottom:8px">NECESITAS PARA ${porcs} RACIÓN(ES):</div>`;
+  let prob=false;
+  r.ings.forEach(ing=>{
+    const prod=items.find(i=>i.id===ing.itemId); if(!prod)return;
+    const nec=parseFloat((ing.qty*mult).toFixed(2));
+    const ok=prod.stock>=nec; if(!ok)prob=true;
+    html+=`<div style="display:flex;justify-content:space-between;margin-bottom:3px">
+      <span style="font-size:12px">${x(prod.nombre)}</span>
+      <span class="${ok?"ok-txt":"warn-txt"}">${nec} ${ok?"✓":"✗ (stock: "+prod.stock+")"}</span>
+    </div>`;
+  });
+  html+=prob
+    ?`<div class="warn-txt" style="margin-top:6px;font-size:11px">⚠ Stock insuficiente en algunos ingredientes</div>`
+    :`<div class="ok-txt" style="margin-top:6px;font-size:11px">✓ Tienes suficiente stock</div>`;
+  html+=`</div>`;
+  document.getElementById("er-"+id).innerHTML=html;
+}
+
+function ejecutar(id){
+  const r=recetas.find(r=>r.id===id); if(!r)return;
+  const porcs=parseFloat(document.getElementById("porc-"+id).value)||1;
+  const mult=porcs/(r.raciones||1);
+  const errores=[];
+  r.ings.forEach(ing=>{
+    const prod=items.find(i=>i.id===ing.itemId);
+    if(!prod){errores.push("Producto no encontrado");return;}
+    const nec=parseFloat((ing.qty*mult).toFixed(2));
+    if(prod.stock<nec)errores.push(`${prod.nombre}: necesitas ${nec}, tienes ${prod.stock}`);
+  });
+  if(errores.length){toast("Stock insuficiente: "+errores[0],true); previewEjec(id); return;}
+  r.ings.forEach(ing=>{
+    const prod=items.find(i=>i.id===ing.itemId);
+    if(prod)prod.stock=Math.max(0,parseFloat((prod.stock-ing.qty*mult).toFixed(2)));
+  });
+  saveAll(); renderRecetas(); toast(`✓ ${porcs} ración(es) de "${r.nombre}" ejecutada. Stock actualizado.`);
+}
+
+// =========== PLANIFICADOR ===========
+function initPlanificador(){
+  renderPlanLineas();
+  renderPlanificador();
+}
+
+function formatTiempo(seg){
+  if(seg<60) return seg+"s";
+  const h=Math.floor(seg/3600), m=Math.floor((seg%3600)/60), s=seg%60;
+  if(h>0) return s>0?`${h}h ${m}m ${s}s`:`${h}h ${m}m`;
+  return s>0?`${m}m ${s}s`:`${m}m`;
+}
+
+let planMult = 1;
+let planLineas = []; // [{id, recetaId, raciones}]
+
+function setMult(n){
+  planMult = n;
+  document.querySelectorAll('.btn-mult').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.btn-mult')[n-1].classList.add('active');
+  renderPlanificador();
+}
+
+function addPlanLinea(){
+  planLineas.push({id: uid(), recetaId: '', raciones: 1});
+  renderPlanLineas();
+}
+
+function remPlanLinea(id){
+  planLineas = planLineas.filter(l => l.id !== id);
+  renderPlanLineas();
+  renderPlanificador();
+}
+
+function renderPlanLineas(){
+  const c = document.getElementById('plan-lineas');
+  if(!planLineas.length){
+    c.innerHTML = '<div style="color:var(--text-soft);font-size:13px;padding:10px 0">Pulsa "+ AÑADIR RECETA" para comenzar.</div>';
+    return;
+  }
+  c.innerHTML = planLineas.map(l => `
+    <div style="display:flex;align-items:flex-end;gap:10px;margin-bottom:8px;flex-wrap:wrap">
+      <div class="edit-field" style="flex:2;min-width:160px">
+        <span class="field-label">RECETA</span>
+        <select class="input-edit" style="width:100%" onchange="planLineaChange('${l.id}','receta',this.value)">
+          <option value="">— Elige —</option>
+          ${recetas.map(r=>`<option value="${x(r.id)}"${l.recetaId===r.id?' selected':''}>${x(r.nombre)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="edit-field">
+        <span class="field-label">RACIONES</span>
+        <input class="input-edit" type="number" min="1" value="${l.raciones}" style="width:90px"
+          oninput="planLineaChange('${l.id}','raciones',this.value)">
+      </div>
+      <button class="btn-r" style="padding:7px 10px;margin-bottom:0" onclick="remPlanLinea('${l.id}')">✕</button>
+    </div>
+  `).join('');
+}
+
+function planLineaChange(id, campo, val){
+  const l = planLineas.find(l=>l.id===id);
+  if(!l) return;
+  if(campo==='receta') l.recetaId = val;
+  if(campo==='raciones') l.raciones = Math.max(1, parseInt(val)||1);
+  renderPlanificador();
+}
+
+function renderPlanificador(){
+  const c = document.getElementById('plan-result');
+  const activas = planLineas.filter(l => l.recetaId);
+  if(!activas.length){ c.innerHTML=''; return; }
+
+  // Acumular ingredientes totales y tiempo total
+  const ingAcum = {}; // itemId -> {nombre, necesario, stock}
+  let tiempoTotalGlobal = 0;
+
+  let resumenHTML = '';
+  activas.forEach(l => {
+    const r = recetas.find(r=>r.id===l.recetaId); if(!r) return;
+    const racionesPorReceta = r.raciones || 1;
+    const racionesDeseadas = l.raciones;
+    const racionesPorTanda = racionesPorReceta * planMult;
+    const tiempoPorTanda = 8 * planMult;
+    const tandas = Math.ceil(racionesDeseadas / racionesPorTanda);
+    const tiempoLinea = tandas * tiempoPorTanda;
+    tiempoTotalGlobal += tiempoLinea;
+    const mult = tandas * planMult; // ejecuciones completas de la receta
+
+    resumenHTML += `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--cream);border-radius:7px;margin-bottom:5px;font-size:12px">
+      <span style="font-weight:700;color:var(--brown-dark)">${x(r.nombre)}</span>
+      <span style="color:var(--text-soft)">${racionesDeseadas} ración${racionesDeseadas>1?'es':''} · <span style="color:var(--gold);font-weight:700">${formatTiempo(tiempoLinea)}</span></span>
+    </div>`;
+
+    r.ings.forEach(ing => {
+      const prod = items.find(i=>i.id===ing.itemId); if(!prod) return;
+      const nec = parseFloat((ing.qty * mult).toFixed(2));
+      if(!ingAcum[ing.itemId]) ingAcum[ing.itemId] = {nombre: prod.nombre, necesario: 0, stock: prod.stock};
+      ingAcum[ing.itemId].necesario = parseFloat((ingAcum[ing.itemId].necesario + nec).toFixed(2));
+    });
+  });
+
+  let ingHTML = '';
+  let hayProb = false;
+  Object.values(ingAcum).forEach(ing => {
+    const ok = ing.stock >= ing.necesario;
+    if(!ok) hayProb = true;
+    ingHTML += `<div class="ing-need-row ${ok?'ing-need-ok':'ing-need-warn'}">
+      <span style="font-weight:600;color:var(--brown-dark)">${x(ing.nombre)}</span>
+      <span style="${ok?'color:var(--green)':'color:var(--red)'};font-weight:700">
+        ${ing.necesario} necesarios · stock: ${ing.stock} ${ok?'✓':'✗'}
+      </span>
+    </div>`;
+  });
+
+  // Build planData for clipboard
+  window._planData = { activas: activas.map(l=>{
+    const r=recetas.find(r=>r.id===l.recetaId); if(!r) return null;
+    const racionesPorReceta=r.raciones||1;
+    const racionesPorTanda=racionesPorReceta*planMult;
+    const tiempoPorTanda=8*planMult;
+    const tandas=Math.ceil(l.raciones/racionesPorTanda);
+    const mult=tandas*planMult;
+    return {nombre:r.nombre, categoria:r.categoria||"", raciones:l.raciones, ings:r.ings.map(ing=>{
+      const prod=items.find(i=>i.id===ing.itemId); if(!prod) return null;
+      return {nombre:prod.nombre, nec:parseFloat((ing.qty*mult).toFixed(2))};
+    }).filter(Boolean)};
+  }).filter(Boolean), tiempoTotal:tiempoTotalGlobal, mult:planMult };
+
+  c.innerHTML = `<div class="plan-result">
+    <div class="plan-time-big">⏱ ${formatTiempo(tiempoTotalGlobal)}</div>
+    <div class="plan-time-lbl">TIEMPO TOTAL · ×${planMult} A LA VEZ</div>
+    <div style="margin-bottom:14px">${resumenHTML}</div>
+    <div style="font-size:10px;color:var(--text-soft);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;font-weight:700">INGREDIENTES TOTALES NECESARIOS</div>
+    ${ingHTML||'<div class="empty" style="padding:20px">Las recetas no tienen ingredientes</div>'}
+    ${hayProb
+      ?`<div style="margin-top:10px;padding:10px 14px;background:#fbeeee;border-radius:8px;color:var(--red);font-weight:700;font-size:12px">⚠ Stock insuficiente en algunos ingredientes</div>`
+      :`<div style="margin-top:10px;padding:10px 14px;background:#eefbf4;border-radius:8px;color:var(--green);font-weight:700;font-size:12px">✓ Tienes suficiente stock para toda la producción</div>`}
+    <div class="resumen-bar" style="margin-top:14px;border-radius:8px">
+      <span style="font-size:12px">⏱ ${formatTiempo(tiempoTotalGlobal)} · ×${planMult} a la vez</span>
+      <button class="btn-o" onclick="copiarPlanificador()" style="font-size:11px;padding:6px 14px">📋 COPIAR PARA DISCORD</button>
+    </div>
+  </div>`;
+}
+
+function copiarPlanificador(){
+  const d = window._planData;
+  if(!d || !d.activas.length){ toast('No hay planificación activa', true); return; }
+
+  // Agrupar recetas por categoría
+  const porCat = {};
+  d.activas.forEach(linea => {
+    const cat = (linea.categoria||"sin categoría").toUpperCase();
+    if(!porCat[cat]) porCat[cat] = [];
+    porCat[cat].push(linea);
+  });
+
+  let lineas = ["# \n📋 PLANIFICACIÓN DE PRODUCCIÓN"];
+  Object.entries(porCat).forEach(([cat, recetasLinea]) => {
+    lineas.push(`## ${cat}`);
+    recetasLinea.forEach(linea => {
+      const ingsStr = linea.ings.map(i => `${i.nec} ${i.nombre}`).join(' + ');
+      if(ingsStr){
+        lineas.push(`* **${linea.nombre}:** ${ingsStr} — \`${linea.raciones}\``);
+      } else {
+        lineas.push(`* **${linea.nombre}** — \`${linea.raciones}\``);
+      }
+    });
+  });
+
+  lineas.push(`\n⏱ Tiempo total: ${formatTiempo(d.tiempoTotal)} (×${d.mult} a la vez)`);
+  _copiar(lineas.join("\n"));
+}
+
+// =========== UTILS ===========
+const uid=()=>Date.now()+"_"+Math.random().toString(36).substr(2,6);
+const x=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+// =========== EXPORTAR / IMPORTAR ===========
+function exportarDatos(){
+  const datos = { items, recetas, exportado: new Date().toLocaleString('es-ES') };
+  const blob = new Blob([JSON.stringify(datos, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'inventario_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Inventario exportado correctamente');
+}
+
+function importarDatos(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const datos = JSON.parse(ev.target.result);
+      if(!datos.items) { toast('Archivo no válido', true); return; }
+      if(!confirm(`¿Importar ${datos.items.length} productos y ${(datos.recetas||[]).length} recetas? Se sobreescribirá el inventario actual.`)) return;
+      items = datos.items;
+      recetas = datos.recetas || [];
+      saveAll();
+      renderInventario();
+      toast(`Importado: ${items.length} productos, ${recetas.length} recetas`);
+    } catch(err) {
+      toast('Error al leer el archivo', true);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = ''; // reset so same file can be imported again
+}
+
+// =========== TOGGLE EDIT BUTTON ===========
+function toggleCardEdit(e, el, type){
+  if(e.target.closest('button,input,select,textarea,a')) return;
+  const sel = type==='item' ? '.item-card' : '.receta-card';
+  document.querySelectorAll(sel).forEach(c=>{ if(c!==el) c.classList.remove('show-edit'); });
+  el.classList.toggle('show-edit');
+}
+
+// =========== INIT ===========
+loadAll();
+renderInventario();
+</script>
+</body>
+</html>
